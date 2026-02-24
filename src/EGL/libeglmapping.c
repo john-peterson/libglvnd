@@ -292,6 +292,7 @@ EGLBoolean __eglAddDevice(EGLDeviceEXT dev, __EGLvendorInfo *vendor)
 
 __EGLvendorInfo *__eglGetVendorFromDevice(EGLDeviceEXT dev)
 {
+    DBG_PRINTF(0, " \n");
     __EGLdeviceInfo *devInfo;
     __EGLvendorInfo *vendor = NULL;
 
@@ -303,7 +304,12 @@ __EGLvendorInfo *__eglGetVendorFromDevice(EGLDeviceEXT dev)
         vendor = NULL;
     }
     LKDHASH_UNLOCK(__eglDeviceHash);
+    DBG_PRINTF(0, "vendor = %p\n", vendor);
+    // DBG_PRINTF(0, "vendorString = %s\n", vendor->eglvc.getVendorString);
 
+    // char *vendorString = vendor->eglvc.getVendorString(__EGL_VENDOR_STRING_PLATFORM_EXTENSIONS);
+    // DBG_PRINTF(0, "vendorString = %s\n", vendorString);
+    // exit(0);
     return vendor;
 }
 

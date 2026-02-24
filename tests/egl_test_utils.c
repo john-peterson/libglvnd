@@ -40,10 +40,10 @@ void loadEGLExtensions(void)
 {
     ptr_eglQueryDevicesEXT = (PFNEGLQUERYDEVICESEXTPROC)
         loadEGLFunction("eglQueryDevicesEXT");
-    ptr_eglQueryDeviceAttribEXT = (PFNEGLQUERYDEVICEATTRIBEXTPROC)
-        loadEGLFunction("eglQueryDeviceAttribEXT");
-    ptr_eglQueryDeviceStringEXT = (PFNEGLQUERYDEVICESTRINGEXTPROC)
-        loadEGLFunction("eglQueryDeviceStringEXT");
+    // ptr_eglQueryDeviceAttribEXT = (PFNEGLQUERYDEVICEATTRIBEXTPROC)
+        // loadEGLFunction("eglQueryDeviceAttribEXT");
+    // ptr_eglQueryDeviceStringEXT = (PFNEGLQUERYDEVICESTRINGEXTPROC)
+        // loadEGLFunction("eglQueryDeviceStringEXT");
     ptr_eglQueryDisplayAttribEXT = (PFNEGLQUERYDISPLAYATTRIBEXTPROC)
         loadEGLFunction("eglQueryDisplayAttribEXT");
     ptr_eglDebugMessageControlKHR = (PFNEGLDEBUGMESSAGECONTROLKHRPROC)
@@ -53,14 +53,14 @@ void loadEGLExtensions(void)
     ptr_eglLabelObjectKHR = (PFNEGLLABELOBJECTKHRPROC)
         loadEGLFunction("eglLabelObjectKHR");
 
-    ptr_eglTestDispatchDisplay = (pfn_eglTestDispatchDisplay)
-        loadEGLFunction("eglTestDispatchDisplay");
-    ptr_eglTestDispatchDevice = (pfn_eglTestDispatchDevice)
-        loadEGLFunction("eglTestDispatchDevice");
-    ptr_eglTestDispatchCurrent = (pfn_eglTestDispatchCurrent)
-        loadEGLFunction("eglTestDispatchCurrent");
-    ptr_eglTestReturnDevice = (pfn_eglTestReturnDevice)
-        loadEGLFunction("eglTestReturnDevice");
+    // ptr_eglTestDispatchDisplay = (pfn_eglTestDispatchDisplay)
+        // loadEGLFunction("eglTestDispatchDisplay");
+    // ptr_eglTestDispatchDevice = (pfn_eglTestDispatchDevice)
+        // loadEGLFunction("eglTestDispatchDevice");
+    // ptr_eglTestDispatchCurrent = (pfn_eglTestDispatchCurrent)
+        // loadEGLFunction("eglTestDispatchCurrent");
+    // ptr_eglTestReturnDevice = (pfn_eglTestReturnDevice)
+        // loadEGLFunction("eglTestReturnDevice");
 }
 
 void loadDummyVendorExtensions(void)
