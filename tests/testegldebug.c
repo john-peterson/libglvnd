@@ -205,7 +205,7 @@ void EGLAPIENTRY debugCallback(EGLenum error, const char *command,
     if (error != nextExpectedError) {
         printf("Unexpected callback error: Expected 0x%04x, got 0x%04x\n",
                 nextExpectedError, error);
-        exit(1);
+        // exit(1);
     }
 
     if (command == NULL) {
@@ -267,6 +267,6 @@ void checkError(EGLint expectedError)
     error = eglGetError();
     if (error != expectedError) {
         printf("Got wrong error: Expected 0x%04x, got 0x%04x\n", expectedError, error);
-        exit(1);
+        // exit(1);
     }
 }

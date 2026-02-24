@@ -12,6 +12,8 @@
 
 #include "glvnd_pthread.h"
 #include "libeglcurrent.h"
+#include "libeglerror.h"
+#include "trace.h"
 #include "libeglmapping.h"
 #include "utils_misc.h"
 #include "glvnd_list.h"
@@ -34,6 +36,9 @@ static struct glvnd_list __eglVendorList;
 
 void LoadVendors(void)
 {
+    // DBG_PRINTF(0, " \n");
+    // __eglReportError(0, __FUNCTION__, __eglGetThreadLabel(), "");
+    // __eglReportInfo(__FUNCTION__, __eglGetThreadLabel(), "");
     const char *env = NULL;
     char **tokens;
     int i;
@@ -61,6 +66,7 @@ void LoadVendors(void)
     if (env == NULL) {
         env = DEFAULT_EGL_VENDOR_CONFIG_DIRS;
     }
+    // DBG_PRINTF(0, "env=%s\n", env);
 
     tokens = SplitString(env, NULL, ":");
     if (tokens != NULL) {
@@ -95,6 +101,7 @@ static int CompareFilenames(const struct dirent **ent1, const struct dirent **en
 
 void LoadVendorsFromConfigDir(const char *dirName)
 {
+    // DBG_PRINTF(0, " \n");
     struct dirent **entries = NULL;
     size_t dirnameLen;
     const char *pathSep;
@@ -131,17 +138,22 @@ void LoadVendorsFromConfigDir(const char *dirName)
 
 void __eglInitVendors(void)
 {
+    // DBG_PRINTF(0, " \n");
+    // __eglReportInfo(__FUNCTION__, __eglGetThreadLabel(), "");
     glvnd_list_init(&__eglVendorList);
 }
 
 struct glvnd_list *__eglLoadVendors(void)
 {
+    // DBG_PRINTF(0, " \n");
     __glvndPthreadFuncs.once(&loadVendorsOnceControl, LoadVendors);
+    // DBG_PRINTF(0, " \n");
     return &__eglVendorList;
 }
 
 void __eglTeardownVendors(void)
 {
+    // DBG_PRINTF(0, " \n");
     __EGLvendorInfo *vendor;
     __EGLvendorInfo *vendorTemp;
 
@@ -331,7 +343,16 @@ static __EGLvendorInfo *LoadVendorFromConfigFile(const char *filename)
         goto done;
     }
     libraryPath = node->valuestring;
+    // __eglReportInfo(__FUNCTION__, __eglGetThreadLabel(), "%s/%s", libraryPath, filename);
+    // __eglReportInfo(__FUNCTION__, __LINE__, "%s : %s", libraryPath, filename);
+    // __eglReportInfo(__FILE__, __FUNCTION__, "%s : %s", libraryPath, filename);
+    DBG_PRINTF(0, "%s : %s\n", libraryPath, filename);
+    // if (vendor->eglvc.getVendorString == NULL)
     vendor = LoadVendor(libraryPath, filename);
+    if (vendor  == NULL) {
+        // DBG_PRINTF(0, "vendor=null\n");
+        exit(0);
+    }
 
 done:
     if (root != NULL) {
@@ -453,6 +474,7 @@ static void CheckVendorExtensions(__EGLvendorInfo *vendor)
 
 static __EGLvendorInfo *LoadVendor(const char *filename, const char *jsonPath)
 {
+    // DBG_PRINTF(0, "\n");
     char *absolutePath = NULL;
     char *jsonDir = NULL;
     const char *dlopenName;
@@ -518,10 +540,14 @@ static __EGLvendorInfo *LoadVendor(const char *filename, const char *jsonPath)
         dlopenName = absolutePath;
     }
 
-    vendor->dlhandle = dlopen(dlopenName, RTLD_LAZY);
+    // DBG_PRINTF(0, "vendorName = %s\n", dlopenName);
+    // vendor->dlhandle = dlopen(dlopenName, RTLD_LAZY);
+    vendor->dlhandle = dlopen(dlopenName, RTLD_NOW);
     if (vendor->dlhandle == NULL) {
+        DBG_PRINTF(0, "%s\n", dlerror());
         goto fail;
     }
+    // DBG_PRINTF(0, "\n");
 
     // Check if this vendor was already loaded under a different name.
     glvnd_list_for_each_entry(otherVendor, &__eglVendorList, entry) {
@@ -529,17 +555,20 @@ static __EGLvendorInfo *LoadVendor(const char *filename, const char *jsonPath)
             goto fail;
         }
     }
+    // DBG_PRINTF(0, "\n");
 
     eglMainProc = dlsym(vendor->dlhandle, __EGL_MAIN_PROTO_NAME);
     if (!eglMainProc) {
         goto fail;
     }
+    // DBG_PRINTF(0, "\n");
 
     if (!(*eglMainProc)(EGL_VENDOR_ABI_VERSION,
                               &__eglExportsTable,
                               vendor, &vendor->eglvc)) {
         goto fail;
     }
+    // DBG_PRINTF(0, "\n");
 
     // Make sure all the required functions are there.
     if (vendor->eglvc.getPlatformDisplay == NULL
@@ -547,6 +576,7 @@ static __EGLvendorInfo *LoadVendor(const char *filename, const char *jsonPath)
             || vendor->eglvc.getProcAddress == NULL
             || vendor->eglvc.getDispatchAddress == NULL
             || vendor->eglvc.setDispatchIndex == NULL) {
+        // DBG_PRINTF(0, "\n");
         goto fail;
     }
 

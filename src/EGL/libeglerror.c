@@ -35,6 +35,7 @@
 #include "libeglmapping.h"
 #include "libeglcurrent.h"
 #include "utils_misc.h"
+#include "trace.h"
 
 enum
 {
@@ -220,17 +221,28 @@ EGLLabelKHR __eglGetThreadLabel(void)
     }
 }
 
+// __eglReportInfo(__FUNCTION__, __eglGetThreadLabel(), "");
+
+// #define __eglReportInfo(command, objLabel, ...) \
+//     __eglDebugReport(EGL_SUCCESS, command, EGL_DEBUG_MSG_INFO_KHR, objLabel, __VA_ARGS__)
+
+// __eglReportError(EGL_BAD_PARAMETER, funcName, __eglGetThreadLabel(),
+//         "No EGL drivers found.");
+
+// #define __eglReportError(error, command, objLabel, ...) \
+//     __eglDebugReport(error, command, EGL_DEBUG_MSG_ERROR_KHR, objLabel, __VA_ARGS__)
+
 void __eglDebugReport(EGLenum error, const char *command, EGLint type, EGLLabelKHR objectLabel, const char *message, ...)
 {
     EGLDEBUGPROCKHR callback = NULL;
 
     __glvndPthreadFuncs.rwlock_rdlock(&debugLock);
-    if (debugTypeEnabled & DebugBitFromType(type)) {
+    // if (debugTypeEnabled & DebugBitFromType(type)) {
         callback = debugCallback;
-    }
+    // }
     __glvndPthreadFuncs.rwlock_unlock(&debugLock);
 
-    if (callback != NULL) {
+    // if (callback != NULL) {
         char *buf = NULL;
 
         if (message != NULL) {
@@ -241,10 +253,13 @@ void __eglDebugReport(EGLenum error, const char *command, EGLint type, EGLLabelK
             }
             va_end(args);
         }
-        callback(error, command, type, __eglGetThreadLabel(),
+        // DBG_PRINTF(0, "%s\n", buf);
+        printf("[%s:%s] %s\n", command, objectLabel, buf);
+        if (callback != NULL)
+            callback(error, command, type, __eglGetThreadLabel(),
                 objectLabel, buf);
         free(buf);
-    }
+    // }
 
     if (type == EGL_DEBUG_MSG_CRITICAL_KHR || type == EGL_DEBUG_MSG_ERROR_KHR) {
         __eglSetError(error);
