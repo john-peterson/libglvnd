@@ -72,8 +72,11 @@ static const char *SUPPORTED_CLIENT_EXTENSIONS =
     " EGL_KHR_platform_wayland"
     " EGL_KHR_platform_x11"
     " EGL_EXT_platform_x11"
+    " EGL_EXT_platform_xcb"
+    " EGL_MESA_platform_xcb"
     " EGL_EXT_platform_wayland"
     " EGL_MESA_platform_gbm"
+    " EGL_MESA_platform_surfaceless"
     ;
 
 /*!
@@ -97,11 +100,13 @@ static const struct {
    const char *name;
 } EGL_PLATFORMS_NAMES[] = {
    { EGL_PLATFORM_X11_KHR, "x11" },
+   { EGL_PLATFORM_XCB_EXT, "xcb" },
    { EGL_PLATFORM_WAYLAND_KHR, "wayland" },
    { EGL_PLATFORM_ANDROID_KHR, "android" },
    { EGL_PLATFORM_GBM_KHR, "gbm" },
    { EGL_PLATFORM_GBM_KHR, "drm" },
    { EGL_PLATFORM_DEVICE_EXT, "device" },
+   { EGL_PLATFORM_SURFACELESS_MESA, "surfaceless" },
    { EGL_NONE, NULL }
 };
 
@@ -271,6 +276,7 @@ static EGLDisplay GetPlatformDisplayCommon(EGLenum platform,
         void *native_display, const EGLAttrib *attrib_list,
         const char *funcName)
 {
+    DBG_PRINTF(0, " \n");
     __EGLdisplayInfo *dpyInfo = NULL;
     EGLint errorCode = EGL_SUCCESS;
     EGLBoolean anyVendorSuccess = EGL_FALSE;
@@ -283,18 +289,26 @@ static EGLDisplay GetPlatformDisplayCommon(EGLenum platform,
                 "No EGL drivers found.");
         return EGL_NO_DISPLAY;
     }
+    DBG_PRINTF(0, " platform, device %u, %u\n", platform, EGL_PLATFORM_DEVICE_EXT);
+    // exit(0);
 
     if (platform == EGL_PLATFORM_DEVICE_EXT
             && native_display != (void *) EGL_DEFAULT_DISPLAY) {
+        // DBG_PRINTF(0, " \n");
         EGLDeviceEXT dev = (EGLDeviceEXT) native_display;
         EGLDisplay dpy;
 
         __EGLvendorInfo *vendor = __eglGetVendorFromDevice(dev);
+        // DBG_PRINTF(0, " \n");
         if (vendor == NULL) {
             __eglReportError(EGL_BAD_PARAMETER, funcName, __eglGetThreadLabel(),
                     "Invalid EGLDevice handle %p", dev);
+            // exit(0);
             return EGL_NO_DISPLAY;
         }
+        // const char *vendorString = NULL;
+        // DBG_PRINTF(0, "vendorString = %s\n", vendor->eglvc.getVendorString);
+        // exit(0);
 
         __eglSetLastVendor(vendor);
         dpy = vendor->eglvc.getPlatformDisplay(platform, native_display, attrib_list);
@@ -309,6 +323,8 @@ static EGLDisplay GetPlatformDisplayCommon(EGLenum platform,
             return EGL_NO_DISPLAY;
         }
     }
+    // exit(0);
+    // DBG_PRINTF(0, " \n");
 
     // Note that if multiple threads try to call eglGetPlatformDisplay with the
     // same arguments, then the same vendor library should return the same
@@ -320,27 +336,41 @@ static EGLDisplay GetPlatformDisplayCommon(EGLenum platform,
     // succeed. Maybe just require vendors to only use WARN or INFO level
     // messages, and then report an error later on based on the error code?
     if (dpyInfo == NULL) {
+        // DBG_PRINTF(0, " \n");
         __EGLvendorInfo *vendor;
         glvnd_list_for_each_entry(vendor, vendorList, entry) {
-            EGLDisplay dpy = vendor->eglvc.getPlatformDisplay(platform, native_display, attrib_list);
-            if (dpy != EGL_NO_DISPLAY) {
-                dpyInfo = __eglAddDisplay(dpy, vendor);
-                break;
-            } else {
-                EGLint vendorError = vendor->staticDispatch.getError();
-                if (vendorError == EGL_SUCCESS) {
-                    anyVendorSuccess = EGL_TRUE;
-                } else if (errorCode == EGL_SUCCESS) {
-                    errorCode = vendorError;
-               }
+            // DBG_PRINTF(0, " \n");
+        if (vendor->eglvc.getVendorString == NULL) 
+            DBG_PRINTF(0, "vendorString = null\n"); 
+        if (vendor->eglvc.getVendorString != NULL) {
+            DBG_PRINTF(0, "vendorString = %s\n", vendor->eglvc.getVendorString(__EGL_VENDOR_STRING_PLATFORM_EXTENSIONS));
+        }
+        if (platform == EGL_PLATFORM_SURFACELESS_MESA) 
+            native_display = 0;
+        DBG_PRINTF(0, "getPlatformDisplay disp = %p, attr = %p\n", native_display, attrib_list);
+        EGLDisplay dpy = vendor->eglvc.getPlatformDisplay(platform, native_display, attrib_list);
+        if (dpy != EGL_NO_DISPLAY) {
+            dpyInfo = __eglAddDisplay(dpy, vendor);
+            break;
+        } else {
+            EGLint vendorError = vendor->staticDispatch.getError();
+            if (vendorError == EGL_SUCCESS) {
+                anyVendorSuccess = EGL_TRUE;
+            } else if (errorCode == EGL_SUCCESS) {
+                errorCode = vendorError;
             }
         }
+        }
     }
+
+    DBG_PRINTF(0, " \n");
     if (dpyInfo != NULL) {
+        DBG_PRINTF(0, " \n");
         // We got a valid EGLDisplay, so the function succeeded.
         __eglSetError(EGL_SUCCESS);
         return dpyInfo->dpy;
     } else {
+        DBG_PRINTF(0, " \n");
         if (anyVendorSuccess) {
             // We didn't get an EGLDisplay, but at least one vendor library
             // returned an error code of EGL_SUCCESS. Assume that the
@@ -366,10 +396,12 @@ PUBLIC EGLDisplay EGLAPIENTRY eglGetDisplay(EGLNativeDisplayType display_id)
 
     // First, see if the user specified a platform to use.
     name = getenv("EGL_PLATFORM");
+    DBG_PRINTF(0, " platform = %s\n", name);
     if (name != NULL && name[0] != '\x00') {
         int i;
 
         for (i=0; EGL_PLATFORMS_NAMES[i].name != NULL; i++) {
+            DBG_PRINTF(0, " %s == %s\n", name, EGL_PLATFORMS_NAMES[i].name);
             if (strcmp(name, EGL_PLATFORMS_NAMES[i].name) == 0) {
                 platform = EGL_PLATFORMS_NAMES[i].platform;
                 break;
@@ -385,8 +417,10 @@ PUBLIC EGLDisplay EGLAPIENTRY eglGetDisplay(EGLNativeDisplayType display_id)
                 platform = (EGLenum) value;
             }
         }
+        // exit(0);
 
         if (platform != EGL_NONE) {
+            DBG_PRINTF(0, " return display for platform = %i\n", platform);
             return GetPlatformDisplayCommon(platform, display_id, NULL, "eglGetDisplay");
         }
     }
@@ -394,6 +428,7 @@ PUBLIC EGLDisplay EGLAPIENTRY eglGetDisplay(EGLNativeDisplayType display_id)
     // For EGL_DEFAULT_DISPLAY, we can let the vendor libraries figure out a
     // default.
     if (display_id == EGL_DEFAULT_DISPLAY) {
+        DBG_PRINTF(0, " \n");
         return GetPlatformDisplayCommon(EGL_NONE, display_id, NULL, "eglGetDisplay");
     }
 
@@ -403,11 +438,13 @@ PUBLIC EGLDisplay EGLAPIENTRY eglGetDisplay(EGLNativeDisplayType display_id)
         return EGL_NO_DISPLAY;
     }
 
+    DBG_PRINTF(0, " \n");
     return GetPlatformDisplayCommon(platform, display_id, NULL, "eglGetDisplay");
 }
 
 PUBLIC EGLDisplay EGLAPIENTRY eglGetPlatformDisplay(EGLenum platform, void *native_display, const EGLAttrib *attrib_list)
 {
+    DBG_PRINTF(0, " \n");
     __eglEntrypointCommon();
 
     if (platform == EGL_NONE) {
@@ -416,11 +453,13 @@ PUBLIC EGLDisplay EGLAPIENTRY eglGetPlatformDisplay(EGLenum platform, void *nati
         return EGL_NO_DISPLAY;
     }
 
+    DBG_PRINTF(0, " \n");
     return GetPlatformDisplayCommon(platform, native_display, attrib_list, "eglGetPlatformDisplay");
 }
 
 EGLDisplay EGLAPIENTRY eglGetPlatformDisplayEXT(EGLenum platform, void *native_display, const EGLint *attrib_list)
 {
+    DBG_PRINTF(0, " \n");
     __eglEntrypointCommon();
 
     if (platform == EGL_NONE) {
@@ -430,6 +469,7 @@ EGLDisplay EGLAPIENTRY eglGetPlatformDisplayEXT(EGLenum platform, void *native_d
     }
 
     if (sizeof(EGLAttrib) == sizeof(EGLint) || attrib_list == NULL) {
+        DBG_PRINTF(0, " \n");
         return GetPlatformDisplayCommon(platform, native_display,
                 (const EGLAttrib *) attrib_list, "eglGetPlatformDisplayEXT");
     } else {
@@ -453,6 +493,7 @@ EGLDisplay EGLAPIENTRY eglGetPlatformDisplayEXT(EGLenum platform, void *native_d
             attribs[i] = (EGLAttrib) attrib_list[i];
         }
 
+    DBG_PRINTF(0, " \n");
         dpy = GetPlatformDisplayCommon(platform, native_display, attribs,
                 "eglGetPlatformDisplayEXT");
         free(attribs);
@@ -462,6 +503,7 @@ EGLDisplay EGLAPIENTRY eglGetPlatformDisplayEXT(EGLenum platform, void *native_d
 
 PUBLIC EGLBoolean EGLAPIENTRY eglBindAPI(EGLenum api)
 {
+    DBG_PRINTF(0, " \n");
     EGLBoolean supported = EGL_FALSE;
     __EGLThreadAPIState *state;
     struct glvnd_list *vendorList;
@@ -513,18 +555,21 @@ PUBLIC EGLBoolean EGLAPIENTRY eglBindAPI(EGLenum api)
 
 PUBLIC EGLenum EGLAPIENTRY eglQueryAPI(void)
 {
+    DBG_PRINTF(0, " \n");
     __eglEntrypointCommon();
     return __eglQueryAPI();
 }
 
 PUBLIC EGLDisplay EGLAPIENTRY eglGetCurrentDisplay(void)
 {
+    DBG_PRINTF(0, " \n");
     __eglEntrypointCommon();
     return __eglGetCurrentDisplay();
 }
 
 PUBLIC EGLContext EGLAPIENTRY eglGetCurrentContext(void)
 {
+    DBG_PRINTF(0, " \n");
     __eglEntrypointCommon();
     return __eglGetCurrentContext();
 }
@@ -647,6 +692,7 @@ static EGLBoolean InternalMakeCurrentDispatch(
 PUBLIC EGLBoolean EGLAPIENTRY eglMakeCurrent(EGLDisplay dpy,
         EGLSurface draw, EGLSurface read, EGLContext context)
 {
+    DBG_PRINTF(0, " \n");
     __GLdispatchThreadState *glas;
     __EGLdispatchThreadState *apiState;
     __EGLvendorInfo *oldVendor, *newVendor;
@@ -786,6 +832,7 @@ PUBLIC EGLBoolean EGLAPIENTRY eglMakeCurrent(EGLDisplay dpy,
 
 PUBLIC EGLBoolean EGLAPIENTRY eglReleaseThread(void)
 {
+    DBG_PRINTF(0, " \n");
     __EGLThreadAPIState *threadState = __eglGetCurrentThreadAPIState(EGL_FALSE);
     if (threadState != NULL) {
         __EGLdispatchThreadState *apiState = __eglGetCurrentAPIState();
@@ -822,6 +869,7 @@ PUBLIC EGLBoolean EGLAPIENTRY eglReleaseThread(void)
 
 PUBLIC EGLint EGLAPIENTRY eglGetError(void)
 {
+    DBG_PRINTF(0, " \n");
     __EGLThreadAPIState *state;
 
     // Note: We call __eglThreadInitialize here, not __eglEntrypointCommon,
@@ -920,6 +968,7 @@ static char *GetClientExtensionString(void)
 
 PUBLIC const char *EGLAPIENTRY eglQueryString(EGLDisplay dpy, EGLint name)
 {
+    DBG_PRINTF(0, " \n");
     __eglEntrypointCommon();
 
     if (dpy == EGL_NO_DISPLAY) {
@@ -959,6 +1008,7 @@ PUBLIC const char *EGLAPIENTRY eglQueryString(EGLDisplay dpy, EGLint name)
 static EGLBoolean QueryVendorDevices(__EGLvendorInfo *vendor, EGLint max_devices,
         EGLDeviceEXT *devices, EGLint *num_devices)
 {
+    DBG_PRINTF(0, " \n");
     EGLDeviceEXT *vendorDevices = NULL;
     EGLint vendorCount = 0;
     EGLint i;
@@ -1020,6 +1070,7 @@ static EGLBoolean QueryVendorDevices(__EGLvendorInfo *vendor, EGLint max_devices
 EGLBoolean EGLAPIENTRY eglQueryDevicesEXT(EGLint max_devices,
         EGLDeviceEXT *devices, EGLint *num_devices)
 {
+    DBG_PRINTF(0, " \n");
     struct glvnd_list *vendorList;
     __EGLvendorInfo *vendor;
 
@@ -1153,6 +1204,7 @@ static __eglMustCastToProperFunctionPointerType GetCachedProcAddress(const char 
 
 PUBLIC __eglMustCastToProperFunctionPointerType EGLAPIENTRY eglGetProcAddress(const char *procName)
 {
+    DBG_PRINTF(0, " \n");
     __eglMustCastToProperFunctionPointerType addr = NULL;
 
     __eglEntrypointCommon();
@@ -1310,6 +1362,7 @@ void __eglThreadInitialize(void)
 
 static void __eglAPITeardown(EGLBoolean doReset)
 {
+    DBG_PRINTF(0, " \n");
     __eglCurrentTeardown(doReset);
 
     if (doReset) {
